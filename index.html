@@ -188,6 +188,13 @@
   .btn.primary{background:var(--jaune)}
   .btn:disabled{opacity:.45;pointer-events:none}
   [hidden]{display:none !important}
+  /* Changement de page au glissement du doigt : la page arrive du côté d'où vient le geste */
+  @keyframes arrive-d{from{transform:translateX(60px);opacity:.2}to{transform:none;opacity:1}}
+  @keyframes arrive-g{from{transform:translateX(-60px);opacity:.2}to{transform:none;opacity:1}}
+  .arrive-d{animation:arrive-d .22s ease-out}
+  .arrive-g{animation:arrive-g .22s ease-out}
+  @media (prefers-reduced-motion:reduce){.arrive-d,.arrive-g{animation:none}}
+  body{overflow-x:clip}  /* pendant l'animation, pas de barre de défilement horizontale (clip garde le bandeau collant) */
   /* Réglages : onglets */
   .onglets{display:flex;gap:4px;margin:0 0 14px}
   .onglet{flex:1;min-height:48px;font-family:var(--titre);font-size:1.25rem;letter-spacing:1px;color:#fff;background:var(--nuit2);
@@ -793,7 +800,31 @@ function afficherPage(){
   if(n==='influence'){ purgeInfl(); fermerFiche(); renderInfl(); }
   if(n==='reglages') ouvrirOnglet('equipe');
   window.scrollTo(0,0);
+  // Après un glissement, la nouvelle page arrive du côté d'où vient le doigt
+  if(sensGlisse){
+    const cls=sensGlisse>0?'arrive-d':'arrive-g'; sensGlisse=0;
+    document.querySelectorAll('[data-page]:not([hidden])').forEach(el=>{ el.classList.remove('arrive-d','arrive-g'); void el.offsetWidth; el.classList.add(cls); });
+  }
 }
+// ---------- Glissement au doigt : de droite à gauche = page suivante du bandeau, de gauche à droite = page précédente
+let sensGlisse=0, depart=null;
+function pageCourante(){ const h=location.hash.slice(1); return PAGES.includes(h)?h:'equipe'; }
+function allerPage(n){ location.hash=n==='equipe'?'':'#'+n; }
+document.addEventListener('touchstart',e=>{
+  depart=null;
+  if(e.touches.length!==1 || document.querySelector('dialog[open]')) return;
+  if(e.target.closest('input,textarea,select,[contenteditable]')) return;  // ne pas gêner la saisie ni la sélection de texte
+  const t=e.touches[0]; depart={x:t.clientX,y:t.clientY,t:Date.now()};
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!depart) return;
+  const t=e.changedTouches[0], dx=t.clientX-depart.x, dy=t.clientY-depart.y, dt=Date.now()-depart.t; depart=null;
+  if(dt>800 || Math.abs(dx)<70 || Math.abs(dx)<1.5*Math.abs(dy)) return;  // geste trop lent, trop court ou trop vertical (défilement)
+  const i=PAGES.indexOf(pageCourante()), j=dx<0?i+1:i-1;
+  if(j<0 || j>=PAGES.length) return;  // pas de boucle : Équipe est la première page, Réglages la dernière
+  sensGlisse=dx<0?1:-1; allerPage(PAGES[j]);
+},{passive:true});
+document.addEventListener('touchcancel',()=>{ depart=null; },{passive:true});
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
   const h=b.dataset.nav==='equipe'?'':'#'+b.dataset.nav;
   if(location.hash!==h) location.hash=h; else afficherPage();
