@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Masques – États émotionnels</title>
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  @font-face{font-family:"Bangers";src:url("fonts/Bangers-Regular.ttf") format("truetype");font-display:block}
+  /* Style « comics » inspiré des visuels de l'utilisateur : bandeau de nuit sur la ville, cases en papier tramé,
+     portrait à gauche, états / étiquettes / malus à droite. Pensé pour une tablette en portrait (≈ 800 × 1230 px CSS). */
+  :root{
+    --nuit:#14213d; --nuit2:#1d2f57; --papier:#f4ecd8; --papier2:#ebe0c6; --encre:#14161f; --jaune:#ffcc1a; --rouge:#d9302c;
+    --titre:"Bangers","Impact",sans-serif; --texte:"Roboto","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{font-synthesis:none}
+  html,body{margin:0;min-height:100%;color:var(--encre);font-family:var(--texte);-webkit-user-select:none;user-select:none;
+    background:var(--nuit);background-image:linear-gradient(180deg,#1b2b52 0,#0f1830 100%);background-attachment:fixed}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+  .t{font-family:var(--titre);font-weight:400;letter-spacing:.6px;text-transform:uppercase}
+
+  /* ---------- Bandeau ---------- */
+  header{position:sticky;top:0;z-index:5;height:64px;display:flex;align-items:center;gap:14px;padding:0 16px;
+    background:var(--nuit);border-bottom:3px solid var(--encre);overflow:hidden}
+  header::before{content:"";position:absolute;inset:auto 0 0 0;height:62px;opacity:.55;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%23345187' d='M0 60V38h14V24h10v14h8V12h4V4h2v8h4v26h10V30h12v30h4V20h16v40h6V34h8V16h3V8h2v8h3v44h8V28h12v32h6V42h14V22h6V10h2v12h6v38h10V32h18v28h6V18h10V6h2v12h4v42h8V36h12v24h8V26h14v34h6V14h4V2h2v12h4v46h10V40h12v20h8V30h16v30h6V20h10v40h12V34h14v26h8V24h4V12h2v12h4v36h10V44h14V60z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+  .logo{position:relative;display:flex;align-items:baseline;gap:10px;flex:1;min-width:0}
+  .logo .masque{font-family:var(--titre);font-size:2.2rem;line-height:1;color:#fff;letter-spacing:1px;transform:rotate(-2deg);
+    text-shadow:3px 3px 0 var(--encre);background:linear-gradient(transparent 78%,var(--jaune) 78% 92%,transparent 92%)}
+  .logo .sous{font-family:var(--titre);font-size:1.25rem;color:#dfe6f7;letter-spacing:1px;white-space:nowrap}
+  .scene-btn{position:relative;font-family:var(--titre);font-size:1.35rem;letter-spacing:1px;color:var(--encre);background:var(--jaune);
+    padding:8px 22px;min-height:48px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);text-shadow:none}
+  .scene-btn:active{filter:brightness(.9)}
+  .gear-btn{position:relative;width:52px;height:48px;display:grid;place-items:center;color:var(--encre);background:var(--jaune);
+    clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+  .gear-btn svg{width:30px;height:30px}
+  .gear-btn:active{filter:brightness(.9)}
+  /* Navigation : un bouton par page ; tous les boutons restent jaunes (choix de l'utilisateur) */
+  .nav-btn{padding:8px 15px}
+  .gear-btn.nav-btn{padding:0}
+  .scene-btn.action{padding:8px 16px}
+  header{gap:8px}
+
+  /* Pages (Règles, Influence, Réglages) : même habillage que les anciennes fenêtres */
+  .page{max-width:980px;margin:14px auto 0;background-color:var(--papier);background-image:radial-gradient(#00000012 1px,transparent 1.4px);
+    background-size:7px 7px;border:3px solid var(--encre);box-shadow:0 0 0 3px var(--nuit2),0 8px 0 #0008}
+  .page-cadre{padding:0 14px}
+  .page .dlg{max-height:none;overflow:visible}
+
+  /* Page Règles : manœuvres de base */
+  .man-intro{margin:0 0 12px;font-size:.88rem;line-height:1.35}
+  .man-grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .man{position:relative;border:3px solid var(--encre);background:#fffdf7;box-shadow:inset 7px 0 0 var(--nuit),0 4px 0 #0003;padding:8px 12px 10px 20px;
+    font-size:.86rem;line-height:1.3}
+  .man h4{margin:0 0 4px;font-family:var(--titre);font-weight:400;font-size:1.4rem;letter-spacing:.8px;line-height:1.05}
+  .man .tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px;align-items:center}
+  .man .jet{font-family:var(--titre);font-size:1rem;letter-spacing:.6px;background:var(--jaune);border:2px solid var(--encre);padding:0 8px;transform:rotate(-1.5deg)}
+  .man .mal{font-size:.72rem;font-weight:800;color:#fff;background:var(--rouge);padding:2px 7px;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%);padding-right:11px}
+  .man .qui{display:inline-flex;gap:3px}
+  .man .qui i{font-style:normal;font-size:.7rem;font-weight:800;border:2px solid var(--encre);border-radius:10px;padding:0 6px;background:var(--c)}
+  .man p{margin:0 0 5px}
+  .man .seuil{font-family:var(--titre);font-weight:400;letter-spacing:.5px;font-size:.95rem;color:#fff;background:var(--nuit);padding:0 4px;white-space:nowrap}
+  .man-source{margin-top:14px}
+  .man .res{margin:3px 0;padding-left:44px;position:relative}
+  .man .res b.n{position:absolute;left:0;top:0;min-width:38px;text-align:center;font-family:var(--titre);font-weight:400;font-size:.92rem;letter-spacing:.5px;
+    color:#fff;background:var(--nuit);padding:0 4px;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+  .man .res b.n.r10{background:#1f7a3a} .man .res b.n.r79{background:#c98a00} .man .res b.n.r6{background:var(--rouge)}
+  .man .grp{margin:6px 0 2px;font-weight:800;font-size:.74rem;text-transform:uppercase;color:#5d574a}
+  .man ul{margin:3px 0 0;padding:0;list-style:none}
+  .man li{padding-left:15px;position:relative;margin:1px 0}
+  .man li::before{content:"★";position:absolute;left:0;color:var(--rouge);font-size:.72rem}
+  .man .nb{margin:6px 0 0;padding-top:5px;border-top:2px dashed #0003;font-size:.8rem}
+  @media (max-width:640px){ .man-grille{grid-template-columns:1fr} }
+
+  /* ---------- Cases des personnages ---------- */
+  main{display:flex;flex-direction:column;gap:14px;padding:12px 14px 0;max-width:980px;margin:0 auto}
+  .card{position:relative;display:grid;grid-template-columns:230px 1fr;min-height:0;border:3px solid var(--encre);
+    background:color-mix(in srgb,var(--pj) 14%,var(--papier));background-image:radial-gradient(#00000012 1px,transparent 1.4px);background-size:7px 7px;
+    box-shadow:0 0 0 4px var(--pj),0 0 0 6px var(--encre),0 7px 0 #0006}
+  /* Fond façon comics (couleur du PJ, trame, lignes de vitesse) derrière l'illustration détourée des fiches */
+  .portrait{position:relative;overflow:hidden;border-right:3px solid var(--encre);clip-path:polygon(0 0,100% 0,92% 100%,0 100%);margin-right:-18px;z-index:1;
+    background-color:var(--pj);
+    background-image:radial-gradient(#ffffff30 1.2px,transparent 1.7px),
+      repeating-conic-gradient(from 0deg at 50% 38%,#ffffff2e 0 4deg,transparent 4deg 11deg),
+      radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--pj) 80%,#fff) 0,transparent 55%,#0000002e 100%);
+    background-size:7px 7px,auto,auto}
+  .portrait .img{position:absolute;inset:0;background:center 12%/cover no-repeat;filter:drop-shadow(3px 3px 0 #0007)}
+  .portrait.vide .img{background-image:radial-gradient(circle at 50% 38%,#ffffff44 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#ffffff33 0 45%,transparent 46%) !important}
+  .plaque{position:absolute;left:0;bottom:12px;max-width:94%;padding:4px 18px 5px 10px;background:var(--encre);color:#fff;
+    clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+  .plaque .h{display:block;font-family:var(--titre);font-size:2rem;line-height:1;letter-spacing:1px}
+  .plaque .c{display:block;font-family:var(--titre);font-size:.98rem;letter-spacing:.8px;color:#d9dcea;line-height:1.1}
+  .livret{position:absolute;top:8px;right:26px;font-family:var(--titre);font-size:.9rem;letter-spacing:.6px;background:var(--jaune);
+    border:2px solid var(--encre);padding:1px 7px;transform:rotate(2deg)}
+
+  .fiche{padding:8px 12px 7px 28px;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .lab{display:inline-block;align-self:flex-start;font-family:var(--titre);font-size:1.02rem;letter-spacing:.8px;color:#fff;
+    background:var(--nuit);padding:1px 14px 1px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);margin-bottom:3px}
+
+  /* États : pastilles */
+  .etats{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding-top:6px}
+  .etat{position:relative;min-height:42px;border:2px solid var(--encre);border-radius:10px;background:#fffdf7;
+    display:flex;align-items:center;justify-content:center;font-family:var(--titre);font-size:1rem;letter-spacing:.6px;
+    box-shadow:0 3px 0 var(--encre)}
+  .etat:active{transform:translateY(2px);box-shadow:0 1px 0 var(--encre)}
+  /* Texte blanc cerné de noir : lisible même sur les couleurs claires (réglage « Moyen ») */
+  .etat.on{background:var(--pj);color:#fff;text-shadow:-1.5px -1.5px 0 var(--encre),1.5px -1.5px 0 var(--encre),-1.5px 1.5px 0 var(--encre),1.5px 1.5px 0 var(--encre),0 2px 0 var(--encre)}
+  /* Coche : rond de la couleur du PJ, coche blanche épaisse (dessinée en SVG pour être bien grasse) */
+  .etat.on::before{content:"";position:absolute;top:-15px;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;
+    border:2px solid var(--encre);background:var(--pj) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+  .etat.pending{border-style:dashed;background:repeating-linear-gradient(-45deg,var(--pj) 0 8px,color-mix(in srgb,var(--pj) 70%,#fff) 8px 16px)}
+  .etat.pending::after{content:"LIBÉRÉ";position:absolute;bottom:-11px;left:50%;transform:translateX(-50%) rotate(-3deg);
+    font-size:.72rem;background:var(--jaune);color:var(--encre);border:2px solid var(--encre);padding:0 5px;text-shadow:none}
+  .etat .lib{position:absolute;top:-13px;right:-9px;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--encre);
+    border:2px solid var(--encre);font-family:var(--texte);font-weight:900;font-size:15px;display:none;place-items:center;z-index:2}
+  .etat.on .lib{display:grid}
+  .etat.pending .lib{background:var(--jaune)}
+
+  /* Étiquettes + malus */
+  .bas{display:grid;grid-template-columns:1fr 168px;gap:12px;flex:1}  .etiq{min-width:0}
+  .lrow{display:grid;grid-template-columns:84px 1fr;align-items:center;height:25px}
+  .ln{font-family:var(--titre);font-size:.98rem;letter-spacing:.6px}
+  .track{position:relative;display:grid;grid-template-columns:repeat(6,1fr);height:100%}
+  .track::before{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#0005;transform:translateY(-1px)}
+  .pt{position:relative;display:grid;place-items:center;height:100%}
+  .pt i{width:14px;height:14px;border-radius:50%;border:2px solid #0007;background:#fffdf7;z-index:1}
+  .pt small{position:absolute;bottom:-3px;right:2px;font-size:.62rem;font-weight:700;color:#0008}
+  .pt.on i{width:20px;height:20px;background:var(--pj);border:2px solid var(--encre);box-shadow:0 0 0 3px color-mix(in srgb,var(--pj) 30%,transparent)}
+  .pt.on small{color:var(--encre)}
+  .pt:active i{transform:scale(1.2)}
+
+  .malus{border-left:3px solid var(--encre);padding-left:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+  .malus .lab{background:var(--rouge)}
+  .malus ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+  .malus ul{gap:2px}
+  .malus li{font-size:.76rem;font-weight:700;line-height:1.25;padding:1px 0 1px 7px;border-left:4px solid var(--rouge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .malus .vide{font-size:.82rem;color:#6b6555;font-style:italic}
+  .alerte{position:absolute;top:8px;left:8px;right:26px;font-size:.74rem;font-weight:800;line-height:1.2;color:#fff;background:var(--rouge);
+    border:2px solid var(--encre);padding:3px 6px;box-shadow:2px 2px 0 var(--encre)}
+  .fiche .note{font-size:.76rem;line-height:1.25;color:#3d3a30;border-top:1px dashed #0005;padding-top:4px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fiche .note b{background:var(--nuit);color:var(--jaune);padding:0 5px;font-weight:800}
+
+  /* ---------- Règles (sous les personnages, toujours visibles en faisant défiler) ---------- */
+  /* Bloc Règles : même habillage que les cases des PJ (papier tramé, étiquettes en biais, tuiles d'états) */
+  .regles{max-width:980px;margin:10px auto 0;padding:0 10px 24px}
+  .regles .cadre{position:relative;border:3px solid var(--encre);padding:10px 14px 12px;
+    background:var(--papier);background-image:radial-gradient(#00000012 1px,transparent 1.4px);background-size:7px 7px;
+    box-shadow:0 0 0 2px #0b1226,0 6px 0 #0006}
+  .regles h2{margin:0 0 12px;display:flex;align-items:baseline;gap:12px;font-weight:400}
+  .regles h2 .lab{font-size:1.3rem;padding:2px 18px 2px 10px;margin:0}
+  .reg-etats{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+  .reg{display:flex;flex-direction:column;gap:6px;font-size:.76rem;line-height:1.25;min-width:0}
+  .reg .ti{min-height:38px;border:2px solid var(--encre);border-radius:10px;background:#fffdf7;box-shadow:0 3px 0 var(--encre);
+    display:grid;place-items:center;font-family:var(--titre);font-size:1rem;letter-spacing:.6px;margin-bottom:3px}
+  .reg .mini{display:inline-block;align-self:flex-start;font-family:var(--titre);font-size:.82rem;letter-spacing:.6px;color:#fff;
+    padding:0 11px 0 6px;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+  .reg .m .mini{background:var(--rouge)}
+  .reg .l .mini{background:var(--nuit)}
+  .reg .m,.reg .l{display:flex;flex-direction:column;gap:3px}
+  .reg .m span:not(.mini){font-weight:700;padding-left:7px;border-left:4px solid var(--rouge)}
+  .reg .l span:not(.mini){padding-left:7px;border-left:4px solid var(--nuit)}
+  .reg-gen{margin:12px 0 0;padding:9px 0 0;border-top:2px dashed #0004;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:.78rem;line-height:1.3}
+  .reg-gen li{padding-left:15px;position:relative}
+  .reg-gen li::before{content:"★";position:absolute;left:0;color:var(--rouge);font-size:.75rem}
+
+
+  /* ---------- Fenêtres ---------- */
+  dialog{background-color:var(--papier);background-image:radial-gradient(#00000012 1px,transparent 1.4px);background-size:7px 7px;color:var(--encre);border:3px solid var(--encre);box-shadow:8px 8px 0 #000a;border-radius:0;
+    padding:0;max-width:min(760px,94vw);width:100%;max-height:88vh}
+  dialog::backdrop{background:#000000b0}
+  dialog{overflow:hidden}
+  html:has(dialog[open]){overflow:hidden}  /* la page derrière ne défile pas : une seule barre de défilement */
+  .dlg{padding:16px 18px;overflow:auto;max-height:calc(88vh - 6px)}
+  .dlg h3{position:relative;margin:-16px -18px 14px;padding:8px 18px;background:var(--nuit);color:#fff;font-family:var(--titre);font-weight:400;font-size:1.7rem;letter-spacing:1px;
+    text-shadow:2px 2px 0 var(--encre);border-bottom:3px solid var(--encre);overflow:hidden}
+  .dlg h3::after{content:"";position:absolute;inset:auto 0 0 0;height:36px;opacity:.5;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%23345187' d='M0 60V38h14V24h10v14h8V12h4V4h2v8h4v26h10V30h12v30h4V20h16v40h6V34h8V16h3V8h2v8h3v44h8V28h12v32h6V42h14V22h6V10h2v12h6v38h10V32h18v28h6V18h10V6h2v12h4v42h8V36h12v24h8V26h14v34h6V14h4V2h2v12h4v46h10V40h12v20h8V30h16v30h6V20h10v40h12V34h14v26h8V24h4V12h2v12h4v36h10V44h14V60z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+  .dlg .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .dlg .src{font-size:.82rem;color:#5d574a;margin:8px 0 0}
+  .btn{background:#fffdf7;border:2px solid var(--encre);box-shadow:3px 3px 0 var(--encre);padding:10px 16px;min-height:48px;border-radius:0;
+    font-family:var(--titre);font-size:1.1rem;letter-spacing:.8px}
+  .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--encre)}
+  .btn.primary{background:var(--jaune)}
+  .btn:disabled{opacity:.45;pointer-events:none}
+  [hidden]{display:none !important}
+  /* Réglages : onglets */
+  .onglets{display:flex;gap:4px;margin:0 0 14px}
+  .onglet{flex:1;min-height:48px;font-family:var(--titre);font-size:1.25rem;letter-spacing:1px;color:#fff;background:var(--nuit2);
+    clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+  .onglet.on{background:var(--jaune);color:var(--encre)}
+  .carte-r{position:relative;border:3px solid var(--encre);background:color-mix(in srgb,var(--nuit) 6%,#fffdf7);box-shadow:inset 7px 0 0 var(--nuit),0 4px 0 #0003;
+    padding:10px 14px 12px 20px;margin-bottom:12px}
+  .carte-r p{margin:6px 0 10px;line-height:1.35}
+  .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+  .fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .infos{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:8px 0;align-items:baseline}
+  .infos dt{font-weight:700;font-size:.9rem}
+  .infos dd{margin:0;font-family:var(--titre);letter-spacing:.8px;font-size:1.2rem}
+  .actions.gauche{justify-content:flex-start}
+  .pjrow{position:relative;display:grid;grid-template-columns:96px 1fr 1fr 1fr 64px;gap:8px;align-items:end;margin-bottom:12px;padding:10px 56px 12px 20px;
+    border:3px solid var(--encre);background:color-mix(in srgb,var(--pj) 14%,#fffdf7);box-shadow:inset 7px 0 0 var(--pj),0 4px 0 #0003}
+  .pjrow label{display:flex;flex-direction:column;gap:3px;font-size:.72rem;font-weight:700;text-transform:uppercase;color:#5d574a}
+  .pjrow .pv{grid-row:span 2;width:96px;align-self:stretch;min-height:112px;background-position:center 15% !important;border:3px solid var(--encre);box-shadow:3px 3px 0 #0006;background:var(--pj) center/cover no-repeat;position:relative;overflow:hidden}
+  .pjrow .pv input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .pjrow .pv span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:.62rem;text-align:center;padding:1px 0}
+  .pjrow .note{grid-column:2 / -1}
+  .pjrow input[type=color]{padding:5px 8px;cursor:pointer}
+  .pjrow .coul{grid-column:5;grid-row:1}
+  .pjrow .del-pastille{top:50%;right:8px;transform:translateY(-50%)}
+  /* Personnages d'Influence : pastille de modification au-dessus de celle de suppression, au centre droit */
+  .pastilles{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+  .pastilles .del-pastille{position:relative;top:auto;right:auto}
+  .del-pastille.edit{background:var(--jaune);color:var(--encre)}
+  .del-pastille.edit svg{width:18px;height:18px}
+  .inf-bloc.pnj{padding-right:58px}
+  /* Fenêtre Influence */
+  .inf-lab{display:block;width:max-content;margin:4px 0 8px}
+  .inf-lab.sep{margin-top:16px}
+  .inf-bloc{border:3px solid var(--encre);background:color-mix(in srgb,var(--pj,#9aa3b8) 14%,#fffdf7);box-shadow:inset 7px 0 0 var(--pj,var(--nuit));
+    padding:8px 10px 10px 18px;margin-bottom:10px}
+  .inf-tete{font-family:var(--titre);font-size:1.45rem;letter-spacing:.8px;line-height:1.1}
+  .inf-tete small{font-size:.95rem;color:#5d574a;margin-left:8px}
+  .inf-ligne{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin-top:7px}
+  .inf-mini{font-size:.72rem;font-weight:700;text-transform:uppercase;color:#5d574a;line-height:1.2}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{min-height:48px;padding:6px 11px;border:2px solid var(--encre);border-radius:24px;background:#fff;font-weight:700;font-size:.98rem;
+    box-shadow:0 2px 0 var(--encre);display:inline-flex;align-items:center;gap:6px}
+  .chip::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--encre);background:#fff;flex:none}
+  .chip.on{background:var(--c)}
+  .chip.on::before{background:var(--encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat}
+  .chip.equipe{border-style:dashed}
+  .inf-bloc{position:relative}
+
+
+  .del-pastille{position:absolute;top:7px;right:7px;width:40px;height:40px;border-radius:50%;background:var(--rouge);color:#fff;
+    border:3px solid var(--encre);display:grid;place-items:center;box-shadow:0 2px 0 var(--encre)}
+  .del-pastille::after{content:"";position:absolute;inset:-6px}
+  .del-pastille svg{width:16px;height:16px}
+  .fiche-pnj{background:#fffdf7;border-style:dashed;box-shadow:inset 7px 0 0 var(--jaune)}
+  .fp-champs{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:6px}
+  .fiche-pnj .actions{margin-top:10px}
+  .inf-edit label,.fp-champs label{display:flex;flex-direction:column;gap:3px;font-size:.72rem;font-weight:700;text-transform:uppercase;color:#5d574a}
+  .inf-vide{color:#5d574a;font-style:italic;margin:0 0 10px}
+  /* Champs : même aspect arrondi que les tuiles d'états (Effrayé, Furieux…) */
+  input,textarea{font:inherit;color:var(--encre);background:#fffdf7;border:2px solid var(--encre);border-radius:10px;outline:0;width:100%;
+    padding:9px 12px;box-shadow:0 3px 0 var(--encre);-webkit-user-select:text;user-select:text}
+  input{height:44px}
+  input[type=file]{height:100%;box-shadow:none}  /* champs de fichier invisibles posés sur le portrait ou le bouton d'import */
+  input[type=color]{-webkit-appearance:none;appearance:none}
+  input[type=color]{padding:0 !important;border:0;background:none;box-shadow:none;cursor:pointer}
+  input[type=color]::-webkit-color-swatch-wrapper{padding:7px 10px 10px}  /* pastille de la taille d'origine (environ 44 × 27 px) */
+  input[type=color]::-webkit-color-swatch{border:2px solid var(--encre);border-radius:10px;box-shadow:0 3px 0 var(--encre)}
+  /* Libellés au-dessus des champs : décalés pour tomber en face du texte saisi (bord 2 px + marge 12 px) */
+  .pjrow label:not(.pv),.inf-edit label,.fp-champs label{padding-left:14px}
+  .pjrow input,.pjrow textarea,.inf-edit input,.fp-champs input{margin-left:-14px;width:calc(100% + 14px)}
+  .pjrow label.coul{padding-left:0} .pjrow .coul input{margin-left:0;width:100%}
+  textarea{min-height:52px;resize:none}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--jaune);color:var(--encre);
+    border:2px solid var(--encre);box-shadow:3px 3px 0 var(--encre);padding:9px 16px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+  .toast.show{opacity:1}
+
+  /* Petits écrans (téléphone) : portrait au-dessus */
+  @media (max-width:640px){
+    .card{grid-template-columns:1fr}
+    .portrait{height:150px;margin:0;clip-path:none;border-right:0;border-bottom:3px solid var(--encre)}
+    .fiche{padding-left:12px}
+    .bas{grid-template-columns:1fr}
+    .malus{border-left:0;padding-left:0}
+    .reg-etats{grid-template-columns:repeat(2,1fr)} .reg-gen{grid-template-columns:1fr}
+    .logo .sous{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="masque">Masques</span></div>
+  <button class="scene-btn nav-btn on" data-nav="equipe">Équipe</button>
+  <button class="scene-btn nav-btn" data-nav="regles">Règles</button>
+  <button class="scene-btn nav-btn" data-nav="influence">Influence</button>
+  <button class="scene-btn action" id="bScene">Fin de scène</button>
+  <button class="gear-btn nav-btn" data-nav="reglages" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</header>
+
+<main id="grid" data-page="equipe"></main>
+
+<section class="regles" id="regles" data-page="equipe" aria-label="Règles des états émotionnels"><div class="cadre">
+  <h2><span class="lab">Règles des états</span></h2>
+  <div class="reg-etats" id="regEtats"></div>
+  <ul class="reg-gen">
+    <li>Malus cumulables, mais un jet ne descend jamais sous <b>−3</b>.</li>
+    <li>Le <b>joueur</b> choisit l'état à cocher, sauf si le MJ l'impose.</li>
+    <li>5 états cochés et un de plus à cocher : il <b>quitte la scène</b>.</li>
+    <li>Action libératrice : l'état s'efface <b>en fin de scène</b>.</li>
+    <li><i>Réconforter/soutenir</i>, <i>défendre</i> : récupération immédiate possible.</li>
+    <li>Étiquette bloquée à +3 ou −2 : cocher un état choisi par le MJ.</li>
+  </ul>
+</div></section>
+
+
+<section class="page" data-page="regles" hidden aria-label="Règles"><div class="dlg">
+  <div class="man-grille" id="manGrille"></div>
+  <p class="src man-source">Texte des manœuvres : fiche « Masques – Manœuvres de base », aide de jeu de <i>Masques : Nouvelle Génération</i> (VF de <i>Masks: A New Generation</i>, Magpie Games), diffusée en libre accès. Le jet, le malus d'état (« −2 si… ») et les noms des héros qui le subissent sont ajoutés par l'app.</p>
+</div></section>
+
+<dialog id="dScene"><div class="dlg">
+  <h3>Fin de scène</h3>
+  <div id="sceneBody"></div>
+  <div class="actions">
+    <button class="btn" data-close>Annuler</button>
+    <button class="btn primary" id="bSceneOk">Valider</button>
+  </div>
+</div></dialog>
+
+<section class="page" id="dReglages" data-page="reglages" hidden><div class="dlg">
+  <div class="onglets" role="tablist">
+    <button class="onglet on" data-onglet="equipe" role="tab">Héros</button>
+    <button class="onglet" data-onglet="sauvegarde" role="tab">Sauvegarde</button>
+    <button class="onglet" data-onglet="appli" role="tab">Application</button>
+  </div>
+  <section data-volet="equipe">
+    <div id="pjEdit"></div>
+    <div class="actions gauche">
+      <button class="btn" id="bAddPj">+ Ajouter un héros</button>
+    </div>
+    <p class="src">Les modifications sont enregistrées automatiquement. Touchez un portrait pour le remplacer.</p>
+  </section>
+  <section data-volet="sauvegarde" hidden>
+    <div class="carte-r"><span class="lab">Exporter</span>
+      <p>Enregistre toutes les données dans un fichier : héros, états, étiquettes, Influence et autres personnages. Pour les garder de côté ou les passer sur un autre appareil.</p>
+      <button class="btn primary" id="bExport">Télécharger la sauvegarde</button>
+    </div>
+    <div class="carte-r"><span class="lab">Importer</span>
+      <p>Remplace toutes les données de l'app par celles d'un fichier de sauvegarde. Les données actuelles sont gardées de côté et peuvent être rétablies.</p>
+      <div class="actions gauche">
+        <label class="btn primary fichier">Choisir un fichier…<input type="file" accept=".json,application/json" id="fImport"></label>
+        <button class="btn" id="bAnnulImport" hidden>Rétablir les données d'avant l'import</button>
+      </div>
+    </div>
+  </section>
+  <section data-volet="appli" hidden>
+    <div class="carte-r"><span class="lab">Mise à jour</span>
+      <dl class="infos"><dt>Version installée</dt><dd id="vInst">…</dd><dt>Version en ligne</dt><dd id="vDispo">…</dd></dl>
+      <p id="majMsg"></p>
+      <button class="btn primary" id="bMaj">Mettre à jour l'appli</button>
+      <p class="src">La mise à jour ne touche pas aux données.</p>
+    </div>
+  </section>
+</div></section>
+
+<section class="page" id="dInfl" data-page="influence" hidden><div class="dlg">
+  <span class="lab inf-lab">Héros</span>
+  <div id="inflPj"></div>
+  <span class="lab inf-lab sep">Autres personnages</span>
+  <div id="inflPnj"></div>
+  <div class="inf-bloc fiche-pnj" id="fichePnj" hidden>
+    <div class="inf-tete" id="fpTitre">Nouveau personnage</div>
+    <div class="fp-champs">
+      <label>Nom<input id="fpNom" placeholder="Nom du personnage"></label>
+      <label>Qui est-ce ?<input id="fpNote" placeholder="(facultatif)"></label>
+    </div>
+    <div class="inf-ligne"><span class="inf-mini">Ils ont de l'Influence sur lui</span><div class="chips" id="fpChips"></div></div>
+    <div class="actions">
+      <button class="btn" id="fpAnnuler">Annuler</button>
+      <button class="btn primary" id="fpValider" disabled>Valider</button>
+    </div>
+  </div>
+  <button class="btn" id="bAddPnj">+ Ajouter un personnage</button>
+  <p class="src">Touchez un nom pour donner ou retirer l'Influence. La pastille jaune modifie la fiche d'un personnage, la rouge le supprime.</p>
+</div></section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ETATS = [
+  {id:'effraye',   nom:'Effrayé',    malus:['Affronter directement'], lib:"S'enfuir devant une difficulté"},
+  {id:'desespere', nom:'Désespéré',  malus:['Déchaîner ses pouvoirs'], lib:"S'abandonner à la facilité"},
+  {id:'demoralise',nom:'Démoralisé', malus:["Défendre","Rejeter l'influence"], lib:"Se lancer dans une action imprudente sans en parler à l'équipe"},
+  {id:'coupable',  nom:'Coupable',   malus:['Provoquer','Évaluer la situation'], lib:'Faire un sacrifice pour absoudre sa culpabilité'},
+  {id:'furieux',   nom:'Furieux',    malus:['Réconforter ou soutenir','Percer le masque'], lib:"Blesser quelqu'un ou détruire quelque chose d'important"},
+];
+// Étiquettes : de −2 à +3 (Masques – Règles)
+const ETIQ = [
+  {id:'dangereux',nom:'Dangereux'},{id:'different',nom:'Différent'},{id:'sauveur',nom:'Sauveur'},
+  {id:'superieur',nom:'Supérieur'},{id:'normal',nom:'Normal'},
+];
+const VALS = [-2,-1,0,1,2,3];
+// États : 0 = libre, 1 = coché, 2 = coché + action libératrice faite (effacé en fin de scène)
+const DEFAULT = {
+  // Ordre voulu par l'utilisateur : Liam, Jude, Nyx, Cardan
+  pjs:[
+    {id:'liam',  heros:'',   nom:'Liam Harper',   livret:'La Brute',      couleur:'#48c1fe',portrait:'portraits/liam.webp', note:''},
+    {id:'jude',  heros:'',   nom:'Jude Harper',   livret:'La Délinquante',couleur:'#fe4c98',portrait:'portraits/jude.webp', note:''},
+    {id:'alanah',heros:'Nyx',nom:'Alanah Pearce', livret:'La Nova',       couleur:'#fe9326',portrait:'portraits/nyx.webp',
+     note:"Accumuler ton pouvoir : jet + nombre d'états cochés."},
+    {id:'cardan',heros:'',   nom:'Cardan Spilner',livret:'Le Transformé', couleur:'#bac520',portrait:'portraits/cardan.webp',
+     note:"Tu ne perds rien pour attendre : quand tu coches un état, +1 à suivre contre la personne que tu blâmes le plus."},
+  ],
+  etats:{},
+  persos:[],   // autres personnages (PNJ) : {id, nom, note}
+  infl:{},     // Influence : { [id de celui qui la subit]: [ids de ceux qui l'ont sur lui] }
+  // Étiquettes de départ, d'après les fiches de personnage (données par l'utilisateur)
+  etiq:{
+    liam:  {dangereux:2,different:1,sauveur:0, superieur:1, normal:-1},
+    jude:  {dangereux:0,different:1,sauveur:-1,superieur:2, normal:1},
+    alanah:{dangereux:2,different:2,sauveur:0, superieur:0, normal:-1},
+    cardan:{dangereux:2,different:3,sauveur:0, superieur:-1,normal:-1},
+  },
+  log:[]
+};
+const KEY='masques-etats-v1';
+// Couleurs à remplacer par les nouvelles : anciens défauts et teintes pastel d'origine (RVB données par l'utilisateur)
+const ANCIENNES_COULEURS={liam:['#e0700f','#68ccfe','#00aaff','#129ade','#2fa1da','#cfedfc'],jude:['#2463d1','#fd6daa','#ff006c','#de1268','#da2f78','#fbdae8'],
+  alanah:['#7b4cc9','#fd9b36','#ff8100','#e07a12','#da862f','#fbb56d'],cardan:['#3f8f2f','#f1d52a','#ead23c','#ffdb00','#c9a911','#dac22f','#d6c979']};
+let S = load();
+
+function load(){
+  let s=null;
+  try{ s=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!s||!s.pjs) return structuredClone(DEFAULT);
+  // Migration douce : les anciennes données n'avaient ni nom de héros, ni couleur, ni portrait, ni étiquettes.
+  for(const p of s.pjs){
+    const d=DEFAULT.pjs.find(x=>x.id===p.id)||{};
+    if(p.heros===undefined) p.heros=d.heros||'';
+    // Anciennes couleurs par défaut (avant le choix de l'utilisateur) : remplacées par les nouvelles
+    if(!p.couleur || (ANCIENNES_COULEURS[p.id]||[]).includes(String(p.couleur).toLowerCase())) p.couleur=d.couleur||'#5a6b8c';
+    if(!p.portrait) p.portrait=d.portrait||'';  // vide ou absent : portrait tiré de la fiche
+  }
+  // PJ du groupe dans l'ordre de DEFAULT ; ceux ajoutés à la main restent après, dans leur ordre
+  const rang=id=>{ const i=DEFAULT.pjs.findIndex(x=>x.id===id); return i<0?DEFAULT.pjs.length:i; };
+  s.pjs=s.pjs.map((p,i)=>[p,i]).sort((a,b)=>rang(a[0].id)-rang(b[0].id)||a[1]-b[1]).map(x=>x[0]);
+  s.etats ||= {}; s.etiq ||= {}; s.log ||= []; s.persos ||= []; s.infl ||= {};
+  // Un PJ connu qui n'a encore aucune étiquette enregistrée reçoit celles de sa fiche
+  for(const p of s.pjs) if(!s.etiq[p.id] && DEFAULT.etiq[p.id]) s.etiq[p.id]={...DEFAULT.etiq[p.id]};
+  return s;
+}
+// Tout changement est enregistré tout de suite : il n'y a aucun bouton « Enregistrer » dans l'app.
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('⚠ Enregistrement impossible (stockage plein ou bloqué)'); } }
+function $(q){ return document.querySelector(q); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function st(pj,e){ return (S.etats[pj]||{})[e]||0; }
+function set(pj,e,v){ (S.etats[pj] ||= {})[e]=v; }
+function et(pj,l){ return (S.etiq[pj]||{})[l]??0; }
+function fmt(v){ return v>0?'+'+v:v<0?'−'+(-v):'0'; }
+function nomCourt(p){ return p.heros||p.nom.split(' ')[0]||p.nom; }
+// 2e ligne du bandeau : le nom civil complet sous un nom de héros, sinon seulement la suite du nom (pas de redite du prénom)
+function ligne2(p){ return p.heros ? p.nom : p.nom.split(' ').slice(1).join(' '); }
+function log(msg){ const t=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); S.log.unshift(t+' — '+msg); S.log=S.log.slice(0,300); }
+function toast(m){ const el=$('#toast'); el.textContent=m; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1900); }
+const CROIX='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+const CRAYON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg>';
+function cssUrl(u){ return u?`url('${String(u).replace(/'/g,"%27")}')`:'none'; }
+
+function render(){
+  const g=$('#grid'); g.innerHTML='';
+  for(const pj of S.pjs){
+    const coches=ETATS.filter(e=>st(pj.id,e.id));
+    const n=coches.length;
+    const malus=coches.flatMap(e=>e.malus);
+    const nova = pj.id==='alanah' || /accumuler/i.test(pj.note||'');
+    const card=document.createElement('section');
+    card.className='card'+(n===5?' full':'');
+    card.style.setProperty('--pj',pj.couleur||'#5a6b8c');
+    card.innerHTML=`
+      <div class="portrait${pj.portrait?'':' vide'}">
+        <div class="img" style="background-image:${cssUrl(pj.portrait)}"></div>
+        ${n===5?'<div class="alerte">5 états cochés : un de plus et il quitte la scène.</div>':''}
+        <div class="plaque"><span class="h">${esc(nomCourt(pj))}</span>${ligne2(pj)?`<span class="c">${esc(ligne2(pj))}</span>`:''}</div>
+      </div>
+      <div class="fiche">
+        <div class="etats">${ETATS.map(e=>{const v=st(pj.id,e.id);return `
+          <div class="etat ${v?'on':''} ${v===2?'pending':''}" data-pj="${esc(pj.id)}" data-e="${e.id}" role="button" aria-pressed="${!!v}">
+            <button class="lib" data-lib title="Action libératrice faite">↺</button>${e.nom}</div>`}).join('')}</div>
+        <div class="bas">
+          <div class="etiq"><span class="lab">Étiquettes</span>
+            ${ETIQ.map(l=>{const cur=et(pj.id,l.id);return `<div class="lrow"><span class="ln">${l.nom}</span><div class="track">${
+              VALS.map(v=>`<button class="pt ${v===cur?'on':''}" data-pj="${esc(pj.id)}" data-l="${l.id}" data-v="${v}" aria-label="${l.nom} ${fmt(v)}"><i></i><small>${fmt(v)}</small></button>`).join('')
+            }</div></div>`}).join('')}
+          </div>
+          <div class="malus${malus.length?'':' cache'}">${malus.length?`<span class="lab">Malus −2</span>
+            <ul>${malus.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}
+          </div>
+        </div>
+        ${pj.note?`<div class="note" title="${esc(pj.note)}">${nova?`<b>+${n}</b> `:''}${esc(pj.note)}</div>`:''}
+      </div>`;
+    g.appendChild(card);
+  }
+}
+
+$('#grid').addEventListener('click',ev=>{
+  // Étiquettes : un toucher sur une valeur la règle
+  const pt=ev.target.closest('.pt');
+  if(pt){
+    const pj=pt.dataset.pj, l=pt.dataset.l, v=+pt.dataset.v, avant=et(pj,l);
+    if(v===avant) return;
+    const P=S.pjs.find(p=>p.id===pj), L=ETIQ.find(x=>x.id===l);
+    (S.etiq[pj] ||= {})[l]=v;
+    log(`${nomCourt(P)} : ${L.nom} ${fmt(avant)} → ${fmt(v)}`);
+    save(); render(); return;
+  }
+  const tile=ev.target.closest('.etat'); if(!tile) return;
+  const pj=tile.dataset.pj, e=tile.dataset.e, v=st(pj,e);
+  const P=S.pjs.find(p=>p.id===pj), E=ETATS.find(x=>x.id===e);
+  if(ev.target.closest('[data-lib]')){
+    set(pj,e, v===2?1:2);
+    log(`${nomCourt(P)} : ${E.nom} — ${v===2?'libération annulée':'action libératrice (effacé en fin de scène)'}`);
+  }else{
+    set(pj,e, v?0:1);
+    log(`${nomCourt(P)} : ${v?'décoche':'coche'} ${E.nom}`);
+  }
+  save(); render();
+});
+
+
+// Dialogues
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{ if(e.target===d) d.close(); }));
+
+$('#regEtats').innerHTML=ETATS.map(e=>`<div class="reg"><div class="ti">${e.nom}</div>
+  <div class="m"><span class="mini">Malus −2</span>${e.malus.map(m=>`<span>${m}</span>`).join('')}</div>
+  <div class="l"><span class="mini">Se libérer</span><span>${e.lib}</span></div></div>`).join('');
+
+$('#bScene').onclick=()=>{
+  const items=[];
+  for(const pj of S.pjs) for(const e of ETATS) if(st(pj.id,e.id)===2) items.push(`${nomCourt(pj)} : ${e.nom}`);
+  $('#sceneBody').innerHTML = items.length
+    ? `<p>Ces états seront effacés :</p><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`
+    : `<p>Aucune action libératrice marquée (bouton ↺ sur un état coché). La fin de scène sera seulement notée dans le journal.</p>`;
+  $('#dScene').showModal();
+};
+$('#bSceneOk').onclick=()=>{
+  let k=0;
+  for(const pj of S.pjs) for(const e of ETATS) if(st(pj.id,e.id)===2){ set(pj.id,e.id,0); k++; }
+  log(`— Fin de scène${k?` : ${k} état(s) effacé(s)`:''} —`);
+  save(); render(); $('#dScene').close(); toast('Fin de scène');
+};
+
+
+// ---------- Fenêtre Équipe : enregistrement automatique à chaque frappe, ajout, suppression ou changement de portrait.
+function pjRow(p){ return `<div class="pjrow" data-id="${esc(p.id)}" data-portrait="${esc(p.portrait||'')}" style="--pj:${esc(p.couleur||'#5a6b8c')}">
+  <div class="pv" style="background-image:${esc(cssUrl(p.portrait))}"><input type="file" accept="image/*" data-file aria-label="Changer le portrait"><span>Portrait</span></div>
+  <label>Nom de héros<input value="${esc(p.heros||'')}" data-f="heros" placeholder="(facultatif)"></label>
+  <label>Nom<input value="${esc(p.nom)}" data-f="nom"></label>
+  <label>Livret<input value="${esc(p.livret)}" data-f="livret"></label>
+  <button class="del-pastille" data-del title="Supprimer" aria-label="Supprimer">${CROIX}</button>
+  <label class="note">Pense-bête<textarea data-f="note" placeholder="Manœuvre ou capacité liée aux états…">${esc(p.note||'')}</textarea></label>
+  <label class="coul"><input type="color" aria-label="Couleur" title="Couleur" value="${esc(p.couleur||'#5a6b8c')}" data-f="couleur"></label>
+</div>`; }
+function syncEquipe(){
+  S.pjs=[...document.querySelectorAll('.pjrow')].map(r=>({id:r.dataset.id,
+    heros:r.querySelector('[data-f=heros]').value.trim(),
+    nom:r.querySelector('[data-f=nom]').value.trim()||'Sans nom',
+    livret:r.querySelector('[data-f=livret]').value.trim(),
+    couleur:r.querySelector('[data-f=couleur]').value,
+    portrait:r.dataset.portrait||'',
+    note:r.querySelector('[data-f=note]').value.trim()}));
+  for(const r of document.querySelectorAll('.pjrow')) r.style.setProperty('--pj',r.querySelector('[data-f=couleur]').value);
+  purgeInfl(); save(); render();
+}
+// Portrait choisi sur la tablette : réduit à 400 px de large et stocké avec les données.
+function lirePortrait(file){ return new Promise((ok,ko)=>{ const img=new Image(); img.onload=()=>{
+  const w=Math.min(400,img.naturalWidth), h=Math.round(img.naturalHeight*w/img.naturalWidth);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+  URL.revokeObjectURL(img.src); ok(c.toDataURL('image/webp',0.85)); }; img.onerror=ko; img.src=URL.createObjectURL(file); }); }
+function ouvrirOnglet(n){
+  document.querySelectorAll('#dReglages [data-onglet]').forEach(b=>{ b.classList.toggle('on',b.dataset.onglet===n); b.setAttribute('aria-selected',b.dataset.onglet===n); });
+  document.querySelectorAll('#dReglages [data-volet]').forEach(v=>v.hidden=v.dataset.volet!==n);
+  if(n==='equipe') $('#pjEdit').innerHTML=S.pjs.map(pjRow).join('');
+  if(n==='sauvegarde') $('#bAnnulImport').hidden=!localStorage.getItem(KEY_AVANT);
+  if(n==='appli') verifMaj();
+}
+$('#dReglages').addEventListener('click',e=>{ const o=e.target.closest('[data-onglet]'); if(o) ouvrirOnglet(o.dataset.onglet); });
+$('#pjEdit').addEventListener('input',e=>{ if(!e.target.matches('[data-file]')) syncEquipe(); });
+$('#pjEdit').addEventListener('change',async e=>{
+  if(!e.target.matches('[data-file]')||!e.target.files[0]) return;
+  try{ const url=await lirePortrait(e.target.files[0]); const r=e.target.closest('.pjrow');
+    r.dataset.portrait=url; r.querySelector('.pv').style.backgroundImage=cssUrl(url); syncEquipe(); }
+  catch(err){ toast('Image illisible'); }
+});
+$('#pjEdit').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]'); if(!del) return;
+  const row=del.closest('.pjrow'), nom=row.querySelector('[data-f=nom]').value.trim()||'ce personnage';
+  if(!confirm(`Supprimer ${nom} ?`)) return;
+  row.remove(); syncEquipe();
+});
+$('#bAddPj').onclick=()=>{
+  $('#pjEdit').insertAdjacentHTML('beforeend',pjRow({id:'pj'+Date.now(),heros:'',nom:'',livret:'',note:'',couleur:'#5a6b8c',portrait:''}));
+  syncEquipe(); $('#pjEdit .pjrow:last-child [data-f=nom]').focus();
+};
+// ---------- Sauvegarde : export / import d'un fichier JSON
+const KEY_AVANT='masques-etats-v1-avant-import';  // données gardées de côté au dernier import
+$('#bExport').onclick=()=>{
+  const d=new Date();
+  const blob=new Blob([JSON.stringify({app:'masques-etats',format:1,date:d.toISOString(),donnees:S},null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`masques-sauvegarde-${d.toISOString().slice(0,10)}.json`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  toast('Sauvegarde téléchargée');
+};
+$('#fImport').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  let j,d;
+  try{ j=JSON.parse(await f.text()); d=j.donnees||j; if(!Array.isArray(d.pjs)) throw 0; }
+  catch(err){ toast('Fichier de sauvegarde illisible'); return; }
+  const quand=j.date?` du ${new Date(j.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:'';
+  if(!confirm(`Remplacer toutes les données actuelles par celles de la sauvegarde${quand} ?\n${d.pjs.length} héros, ${(d.persos||[]).length} autre(s) personnage(s).`)) return;
+  try{ localStorage.setItem(KEY_AVANT,JSON.stringify(S)); localStorage.setItem(KEY,JSON.stringify(d)); }
+  catch(err){ toast('⚠ Import impossible (stockage plein ou bloqué)'); return; }
+  S=load(); log('— Données importées —'); save(); render();
+  $('#bAnnulImport').hidden=false; toast('Données importées');
+};
+$('#bAnnulImport').onclick=()=>{
+  const a=localStorage.getItem(KEY_AVANT); if(!a) return;
+  if(!confirm("Rétablir les données d'avant l'import ? Les données importées seront remplacées.")) return;
+  try{ localStorage.setItem(KEY,a); localStorage.removeItem(KEY_AVANT); }catch(err){ toast('⚠ Enregistrement impossible'); return; }
+  S=load(); render(); $('#bAnnulImport').hidden=true; toast('Données rétablies');
+};
+
+// ---------- Mise à jour : version du cache hors-ligne installé, comparée à celle de sw.js sur le serveur
+const PREFIXE_CACHE='masques-etats-';
+async function verifMaj(){
+  let k; try{ k=('caches' in window)?(await caches.keys()).find(x=>x.startsWith(PREFIXE_CACHE)):undefined; }catch(e){}
+  const inst=k?k.slice(PREFIXE_CACHE.length):'';
+  $('#vInst').textContent=inst||'non installée (hors-ligne indisponible)';
+  if(!navigator.onLine){ $('#vDispo').textContent='hors ligne'; $('#majMsg').textContent='Connectez la tablette à Internet pour mettre à jour.'; $('#bMaj').disabled=true; return; }
+  $('#bMaj').disabled=false; $('#vDispo').textContent='…'; $('#majMsg').textContent='';
+  try{
+    const t=await (await fetch('sw.js',{cache:'no-store'})).text();
+    const v=(t.match(/VERSION\s*=\s*'([^']+)'/)||[])[1]||'?';
+    $('#vDispo').textContent=v;
+    $('#majMsg').textContent=inst&&v===inst?"L'appli est à jour.":'Une nouvelle version est disponible.';
+  }catch(e){ $('#vDispo').textContent='inconnue'; $('#majMsg').textContent='Serveur injoignable.'; }
+}
+$('#bMaj').onclick=async()=>{
+  $('#bMaj').disabled=true; $('#majMsg').textContent='Mise à jour en cours…';
+  try{
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(reg){
+      await reg.update();
+      if(reg.installing||reg.waiting) await new Promise(ok=>{ const t=setTimeout(ok,10000);
+        navigator.serviceWorker.addEventListener('controllerchange',()=>{ clearTimeout(t); ok(); },{once:true}); });
+    }
+  }catch(e){}
+  location.reload();
+};
+
+
+// ---------- Fenêtre Influence : qui a de l'Influence sur qui (héros, autres personnages, toute l'équipe).
+function aInfl(de,sur){ return (S.infl[sur]||[]).includes(de); }
+function nomPerso(id){
+  if(id==='equipe') return "L'équipe";
+  const p=S.pjs.find(x=>x.id===id); if(p) return nomCourt(p);
+  const n=S.persos.find(x=>x.id===id); return n?(n.nom||'Sans nom'):'?';
+}
+// Retire les liens vers des personnages supprimés
+function purgeInfl(){
+  // L'utilisateur a fait retirer « L'équipe » : ses anciens liens sont effacés ici
+  const ok=new Set([...S.pjs.map(p=>p.id),...S.persos.map(p=>p.id)]);
+  for(const k of Object.keys(S.infl)){
+    S.infl[k]=ok.has(k)?(S.infl[k]||[]).filter(x=>ok.has(x)):[];
+    if(!S.infl[k].length) delete S.infl[k];
+  }
+}
+// Une pastille : « de » a de l'Influence sur « sur » ; elle affiche le nom de « qui »
+function chip(de,sur,qui){
+  const p=S.pjs.find(x=>x.id===qui), on=aInfl(de,sur);
+  const c=qui==='equipe'?'var(--jaune)':p?(p.couleur||'#5a6b8c'):'#c9d3ea';
+  return `<button class="chip${on?' on':''}${qui==='equipe'?' equipe':''}" data-de="${esc(de)}" data-sur="${esc(sur)}" style="--c:${esc(c)}" aria-pressed="${on}"><span data-nomde="${esc(qui)}">${esc(nomPerso(qui))}</span></button>`;
+}
+function ligneInfl(titre,pastilles){ return `<div class="inf-ligne"><span class="inf-mini">${titre}</span><div class="chips">${pastilles||'<span class="inf-vide">Personne d\'autre</span>'}</div></div>`; }
+function renderInfl(){
+  $('#inflPj').innerHTML=S.pjs.map(p=>{
+    const autres=[...S.pjs.filter(x=>x.id!==p.id).map(x=>x.id),...S.persos.map(x=>x.id)];
+    return `<div class="inf-bloc" style="--pj:${esc(p.couleur||'#5a6b8c')}">
+      <div class="inf-tete">${esc(nomCourt(p))}${ligne2(p)?`<small>${esc(ligne2(p))}</small>`:''}</div>
+      ${ligneInfl(`Ils ont de l'Influence sur ${esc(nomCourt(p))}`,autres.map(a=>chip(a,p.id,a)).join(''))}
+    </div>`;}).join('');
+  const heros=S.pjs.map(x=>x.id);
+  $('#inflPnj').innerHTML=S.persos.length?S.persos.map(n=>`<div class="inf-bloc pnj" data-id="${esc(n.id)}">
+      <div class="inf-tete">${esc(n.nom||'Sans nom')}${n.note?`<small>${esc(n.note)}</small>`:''}</div>
+      <div class="pastilles">
+        <button class="del-pastille edit" data-edit title="Modifier" aria-label="Modifier ${esc(n.nom||'ce personnage')}">${CRAYON}</button>
+        <button class="del-pastille" data-del title="Supprimer" aria-label="Supprimer ${esc(n.nom||'ce personnage')}">${CROIX}</button>
+      </div>
+      ${ligneInfl(`Ils ont de l'Influence sur ${esc(n.nom||'lui')}`,heros.map(h=>chip(h,n.id,h)).join(''))}
+    </div>`).join(''):'<p class="inf-vide">Aucun pour l\'instant : ajoutez les personnages que les héros croisent.</p>';
+}
+// Fiche d'ajout ou de modification d'un personnage : rien n'est enregistré avant « Valider »
+let fiche=null;  // {id|null, sel:Set}
+function ouvrirFiche(n){
+  fiche={id:n?n.id:null, sel:new Set(n?(S.infl[n.id]||[]):[])};
+  $('#fpTitre').textContent=n?'Modifier le personnage':'Nouveau personnage';
+  $('#fpNom').value=n?n.nom:''; $('#fpNote').value=n?(n.note||''):'';
+  $('#fpChips').innerHTML=S.pjs.map(x=>x.id).map(h=>{
+    const p=S.pjs.find(x=>x.id===h), on=fiche.sel.has(h), c=h==='equipe'?'var(--jaune)':(p.couleur||'#5a6b8c');
+    return `<button class="chip${on?' on':''}${h==='equipe'?' equipe':''}" data-fp="${esc(h)}" style="--c:${esc(c)}" aria-pressed="${on}"><span>${esc(nomPerso(h))}</span></button>`;}).join('');
+  $('#fpValider').disabled=!$('#fpNom').value.trim();
+  $('#fichePnj').hidden=false; $('#bAddPnj').hidden=true;
+  $('#fichePnj').scrollIntoView({block:'nearest'}); $('#fpNom').focus();
+}
+function fermerFiche(){ fiche=null; $('#fichePnj').hidden=true; $('#bAddPnj').hidden=false; }
+$('#fpNom').addEventListener('input',()=>{ $('#fpValider').disabled=!$('#fpNom').value.trim(); });
+$('#fpAnnuler').onclick=fermerFiche;
+$('#fpValider').onclick=()=>{
+  const nom=$('#fpNom').value.trim(), note=$('#fpNote').value.trim(); if(!nom||!fiche) return;
+  let n=fiche.id&&S.persos.find(x=>x.id===fiche.id);
+  if(n){ log(`Influence : fiche de ${nom} modifiée`); n.nom=nom; n.note=note; }
+  else{ n={id:'pnj'+Date.now(),nom,note}; S.persos.push(n); log(`Influence : ${nom} ajouté`); }
+  // Seuls l'équipe et les héros sont réglés dans la fiche : les autres liens éventuels sont gardés
+  const garde=(S.infl[n.id]||[]).filter(x=>x!=='equipe'&&!S.pjs.some(p=>p.id===x));
+  S.infl[n.id]=[...garde,...fiche.sel]; if(!S.infl[n.id].length) delete S.infl[n.id];
+  save(); fermerFiche(); renderInfl();
+};
+$('#dInfl').addEventListener('click',e=>{
+  const f=e.target.closest('[data-fp]');
+  if(f){ const h=f.dataset.fp, on=!fiche.sel.has(h); if(on) fiche.sel.add(h); else fiche.sel.delete(h);
+    f.classList.toggle('on',on); f.setAttribute('aria-pressed',on); return; }
+  const c=e.target.closest('.chip[data-de]');
+  if(c){
+    const {de,sur}=c.dataset, l=(S.infl[sur] ||= []), i=l.indexOf(de), on=i<0;
+    if(on) l.push(de); else l.splice(i,1);
+    if(!l.length) delete S.infl[sur];
+    log(`Influence : ${nomPerso(de)} ${on?'a':"n'a plus"} de l'Influence sur ${nomPerso(sur)}`);
+    save(); c.classList.toggle('on',on); c.setAttribute('aria-pressed',on);
+    return;
+  }
+  const ed=e.target.closest('[data-edit]');
+  if(ed){ ouvrirFiche(S.persos.find(x=>x.id===ed.closest('.inf-bloc').dataset.id)); return; }
+  const del=e.target.closest('[data-del]'); if(!del) return;
+  const id=del.closest('.inf-bloc').dataset.id, n=S.persos.find(x=>x.id===id);
+  if(!confirm(`Supprimer ${n&&n.nom||'ce personnage'} ?`)) return;
+  S.persos=S.persos.filter(x=>x.id!==id); log(`Influence : ${n&&n.nom||'personnage'} supprimé`);
+  if(fiche&&fiche.id===id) fermerFiche();
+  purgeInfl(); save(); renderInfl();
+});
+$('#bAddPnj').onclick=()=>ouvrirFiche(null);
+
+// ---------- Page Règles : manœuvres de base, texte de la fiche « Masques – Manœuvres de base » (aide de jeu en libre accès)
+// Blocs : chaîne = paragraphe, tableau = liste à puces. etat : état émotionnel qui donne −2 à la manœuvre (cf. ETATS).
+const MANOEUVRES=[
+  {nom:'Affronter directement une menace', jet:'+Dangereux', etat:'effraye', blocs:[
+    "Quand tu affrontes directement une menace, lance +Dangereux. Sur une réussite, vous échangez des coups. Sur un 7-9, choisis un élément de la liste. Sur un 10+, choisis-en deux.",
+    ["tu résistes ou évites les coups","tu lui prends quelque chose","tu crées une opportunité pour tes alliés","tu impressionnes, surprends, ou effrayes l’opposition"]]},
+  {nom:'Déchaîner ses pouvoirs', jet:'+Différent', etat:'desespere', blocs:[
+    "Quand tu déchaînes tes pouvoirs pour surmonter un obstacle, réorganiser ton environnement, ou étendre tes sens, lance +Différent. Sur une réussite, tu parviens au résultat que tu as décrit. Sur 7-9, coche un état émotionnel de ton choix ou le MJ te décrira comment l’effet souhaité est instable ou temporaire."]},
+  {nom:'Défendre quelqu’un', jet:'+Sauveur', etat:'demoralise', blocs:[
+    "Quand tu défends quelqu’un ou quelque chose d’une menace immédiate, lance +Sauveur. Sur une réussite, ta protection est efficace : choisis une option. Sur un 7-9 tu t’exposes aussi au danger ou tu fais empirer la situation.",
+    ["tu ajoutes un point d’équipe","tu gagnes de l’influence sur quelqu’un que tu protèges","tu récupères d’un état émotionnel"],
+    "Si la menace est un PJ : sur une réussite, tu appliques -2 à son jet. Sur un 7-9, tu t’exposes à un coût, un châtiment ou un jugement."]},
+  {nom:'Réconforter ou soutenir', jet:'+Normal', etat:'furieux', blocs:[
+    "Quand tu réconfortes ou soutiens quelqu’un, jette +Normal. Sur un 7+ et s’il s’ouvre à toi, il coche un potentiel, récupère d’un état émotionnel ou module ses étiquettes. Sur un 10+, tu peux aussi ajouter un point d’équipe ou récupérer toi-même d’un état émotionnel."]},
+  {nom:'Percer le masque', jet:'+Normal', etat:'furieux', blocs:[
+    "Quand tu tentes de percer le masque de quelqu’un pour voir la personne qui se cache derrière, jette +Normal. Sur un 7-9, pose une question ; sur un 10+, poses-en trois.",
+    ["Qu’as-tu l’intention de faire ?","Que voudrais-tu que je fasse ?","Que prépares-tu réellement ?","Comment puis-je t’amener à ___ ?","Comment puis-je gagner de l’influence sur toi ?"]]},
+  {nom:'Évaluer la situation', jet:'+Supérieur', etat:'coupable', blocs:[
+    "Quand tu évalues la situation, jette +Supérieur. Sur un 7-9, choisis une option. Sur un 10+, choisis-en deux. Prends +1 quand tu tires parti des réponses.",
+    ["Que puis-je utiliser ici pour ________ ?","Quelle est la plus grande menace ici ?","Qui est le plus en danger ici ?","Quelle est la cible la plus vulnérable pour moi ici ?","Comment pourrions-nous mettre un terme à cela le plus rapidement possible ?"]]},
+  {nom:'Provoquer quelqu’un', jet:'+Supérieur', etat:'coupable', blocs:[
+    "Quand tu provoques quelqu’un qui est sensible à tes paroles, dis ce que tu essaies de le pousser à faire et jette +Supérieur. Pour les PNJs : sur un 10+, il mord à l’hameçon et réagit comme tu le souhaites ; sur un 7-9, à la place il peut choisir une option.",
+    ["Il trébuche : tu as +1 à ta prochaine action contre lui","Il fait une erreur : tu obtiens une opportunité critique","Il réagit de manière excessive : tu gagnes de l’influence sur lui"],
+    "Pour les PJs : sur un 7-9, choisis une option ; sur un 10+, choisis-en deux.",
+    ["S’il choisit d’agir comme tu le souhaites, tu ajoutes un point d’équipe","S’il agit autrement, il coche un état émotionnel"]]},
+  {nom:'Encaisser un coup puissant', jet:'+ nombre d’états', etat:null, blocs:[
+    "Quand tu encaisses un coup puissant, jette +le nombre d’états émotionnels dont tu souffres. Sur un 10+, choisis une option :",
+    ["Tu dois quitter la scène : fuir, perdre connaissance, etc.","Tu perds ton self-contrôle ou le contrôle de tes pouvoirs d’une manière épouvantable","Choisis deux options dans la liste 7-9"],
+    "Sur un 7-9, choisis une option :",
+    ["Tu t’en prends à quelqu’un verbalement ; pousse un membre du groupe à une action téméraire ou abuse de ton influence pour infliger un état émotionnel","Tu cèdes du terrain : ton ou tes adversaires gagnent une opportunité","Tu domptes la douleur : coche deux états émotionnels"],
+    "Sur un jet raté, tu encaisses le coup. Décris comment, et coche un potentiel comme d’habitude."]},
+];
+// Met en valeur les seuils (10+, 7-9, 7+) dans le texte
+function seuils(t){ return esc(t).replace(/(10\+|7-9|7\+)/g,'<b class="seuil">$1</b>'); }
+function renderRegles(){
+  $('#manGrille').innerHTML=MANOEUVRES.map(m=>{
+    const E=m.etat&&ETATS.find(e=>e.id===m.etat);
+    const subis=E?S.pjs.filter(p=>st(p.id,E.id)):[];
+    return `<article class="man"><h4>${esc(m.nom)}</h4>
+      <div class="tags"><span class="jet">${esc(m.jet)}</span>${E?`<span class="mal">−2 si ${esc(E.nom)}</span>`:''}${subis.length?`<span class="qui">${subis.map(p=>`<i style="--c:${esc(p.couleur||'#5a6b8c')}">${esc(nomCourt(p))}</i>`).join('')}</span>`:''}</div>
+      ${m.blocs.map(b=>Array.isArray(b)?`<ul>${b.map(x=>`<li>${seuils(x)}</li>`).join('')}</ul>`:`<p>${seuils(b)}</p>`).join('')}
+    </article>`;}).join('');
+}
+
+// ---------- Navigation : chaque bouton du bandeau ouvre sa page (adresse #regles, #influence, #reglages ; le retour Android revient à la page précédente)
+const PAGES=['equipe','regles','influence','reglages'];
+function afficherPage(){
+  const n=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'equipe';
+  document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==n);
+  document.querySelectorAll('[data-nav]').forEach(b=>{ b.classList.toggle('on',b.dataset.nav===n); b.setAttribute('aria-current',b.dataset.nav===n?'page':'false'); });
+  if(n==='equipe') render();
+  if(n==='regles') renderRegles();
+  if(n==='influence'){ purgeInfl(); fermerFiche(); renderInfl(); }
+  if(n==='reglages') ouvrirOnglet('equipe');
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
+  const h=b.dataset.nav==='equipe'?'':'#'+b.dataset.nav;
+  if(location.hash!==h) location.hash=h; else afficherPage();
+});
+window.addEventListener('hashchange',afficherPage);
+
+afficherPage();
+// Demande au navigateur de ne jamais effacer les données de l'app pour faire de la place.
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
