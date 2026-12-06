@@ -188,13 +188,9 @@
   .btn.primary{background:var(--jaune)}
   .btn:disabled{opacity:.45;pointer-events:none}
   [hidden]{display:none !important}
-  /* Changement de page au glissement du doigt : la page arrive du côté d'où vient le geste */
-  @keyframes arrive-d{from{transform:translateX(60px);opacity:.2}to{transform:none;opacity:1}}
-  @keyframes arrive-g{from{transform:translateX(-60px);opacity:.2}to{transform:none;opacity:1}}
-  .arrive-d{animation:arrive-d .22s ease-out}
-  .arrive-g{animation:arrive-g .22s ease-out}
-  @media (prefers-reduced-motion:reduce){.arrive-d,.arrive-g{animation:none}}
-  body{overflow-x:clip}  /* pendant l'animation, pas de barre de défilement horizontale (clip garde le bandeau collant) */
+  /* Glissement entre les pages : le navigateur ne gère que le défilement vertical, l'app suit le doigt à l'horizontale */
+  html{touch-action:pan-y pinch-zoom}
+  body{overflow-x:clip}  /* page décalée pendant le geste : pas de barre de défilement horizontale (clip garde le bandeau collant) */
   /* Réglages : onglets */
   .onglets{display:flex;gap:4px;margin:0 0 14px}
   .onglet{flex:1;min-height:48px;font-family:var(--titre);font-size:1.25rem;letter-spacing:1px;color:#fff;background:var(--nuit2);
@@ -293,9 +289,10 @@
   <button class="gear-btn nav-btn" data-nav="reglages" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </header>
 
-<main id="grid" data-page="equipe"></main>
+<div class="vue" data-page="equipe">
+<main id="grid"></main>
 
-<section class="regles" id="regles" data-page="equipe" aria-label="Règles des états émotionnels"><div class="cadre">
+<section class="regles" id="regles" aria-label="Règles des états émotionnels"><div class="cadre">
   <h2><span class="lab">Règles des états</span></h2>
   <div class="reg-etats" id="regEtats"></div>
   <ul class="reg-gen">
@@ -307,7 +304,7 @@
     <li>Étiquette bloquée à +3 ou −2 : cocher un état choisi par le MJ.</li>
   </ul>
 </div></section>
-
+</div>
 
 <section class="page" data-page="regles" hidden aria-label="Règles"><div class="dlg">
   <div class="man-grille" id="manGrille"></div>
@@ -791,45 +788,84 @@ function renderRegles(){
 
 // ---------- Navigation : chaque bouton du bandeau ouvre sa page (adresse #regles, #influence, #reglages ; le retour Android revient à la page précédente)
 const PAGES=['equipe','regles','influence','reglages'];
+// Ce qu'il faut redessiner avant d'afficher chaque page
+const PREPARER={equipe:()=>render(), regles:()=>renderRegles(), influence:()=>{ purgeInfl(); fermerFiche(); renderInfl(); }, reglages:()=>ouvrirOnglet('equipe')};
+let pageAffichee=null;
+function pageCourante(){ const h=location.hash.slice(1); return PAGES.includes(h)?h:'equipe'; }
+function vue(n){ return document.querySelector(`[data-page="${n}"]`); }
 function afficherPage(){
-  const n=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'equipe';
+  const n=pageCourante(); pageAffichee=n;
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==n);
   document.querySelectorAll('[data-nav]').forEach(b=>{ b.classList.toggle('on',b.dataset.nav===n); b.setAttribute('aria-current',b.dataset.nav===n?'page':'false'); });
-  if(n==='equipe') render();
-  if(n==='regles') renderRegles();
-  if(n==='influence'){ purgeInfl(); fermerFiche(); renderInfl(); }
-  if(n==='reglages') ouvrirOnglet('equipe');
+  PREPARER[n]();
   window.scrollTo(0,0);
-  // Après un glissement, la nouvelle page arrive du côté d'où vient le doigt
-  if(sensGlisse){
-    const cls=sensGlisse>0?'arrive-d':'arrive-g'; sensGlisse=0;
-    document.querySelectorAll('[data-page]:not([hidden])').forEach(el=>{ el.classList.remove('arrive-d','arrive-g'); void el.offsetWidth; el.classList.add(cls); });
-  }
 }
-// ---------- Glissement au doigt : de droite à gauche = page suivante du bandeau, de gauche à droite = page précédente
-let sensGlisse=0, depart=null;
-function pageCourante(){ const h=location.hash.slice(1); return PAGES.includes(h)?h:'equipe'; }
-function allerPage(n){ location.hash=n==='equipe'?'':'#'+n; }
+
+// ---------- Glissement au doigt, en continu : la page suit le doigt et la voisine entre par le côté.
+// De droite à gauche = page suivante du bandeau, de gauche à droite = précédente, sans boucle (effet élastique aux extrémités).
+// Au lâcher : la page change si le geste dépasse le quart de l'écran ou s'il est rapide, sinon tout revient en place.
+const DUREE=matchMedia('(prefers-reduced-motion: reduce)').matches?0:260;
+let g=null, enAnimation=false;
+function largeur(){ return document.documentElement.clientWidth; }
+function poserVoisine(el){  // la page voisine est posée par-dessus, hors du flux, en haut comme elle le sera une fois affichée
+  el.hidden=false;
+  Object.assign(el.style,{position:'fixed',top:document.querySelector('header').offsetHeight+'px',left:'0',right:'0',zIndex:'1',willChange:'transform',transition:'none'});
+}
+function libererStyle(el){ if(el) ['position','top','left','right','zIndex','willChange','transition','transform'].forEach(k=>el.style[k]=''); }
+function decaler(d){
+  const W=largeur(), i=PAGES.indexOf(g.page), j=d<0?i+1:i-1, n=PAGES[j];
+  if(g.voisine && g.voisine!==n){ const v=vue(g.voisine); libererStyle(v); v.hidden=true; g.voisine=null; }
+  if(n && !g.voisine && d!==0){ PREPARER[n](); poserVoisine(vue(n)); g.voisine=n; }
+  if(!n) d*=0.3;  // pas de page de ce côté : la page résiste
+  g.el.style.transform=`translateX(${d}px)`;
+  if(g.voisine) vue(g.voisine).style.transform=`translateX(${d<0?W+d:-W+d}px)`;
+}
+function terminer(changer){
+  const W=largeur(), el=g.el, n=g.voisine, v=n&&vue(n), d=g.d; g=null;
+  if(!changer && !v && !d){ libererStyle(el); return; }
+  enAnimation=true;
+  const fin=changer?(d<0?-W:W):0;
+  el.style.transition=`transform ${DUREE}ms ease-out`;
+  if(v) v.style.transition=el.style.transition;
+  el.style.transform=`translateX(${fin}px)`;
+  if(v) v.style.transform=`translateX(${changer?0:(d<0?W:-W)}px)`;
+  setTimeout(()=>{
+    libererStyle(el); libererStyle(v);
+    if(changer){ location.hash=n==='equipe'?'':'#'+n; afficherPage(); }  // dans la même tâche : aucune image intermédiaire
+    else if(v) v.hidden=true;
+    enAnimation=false;
+  },DUREE+20);
+}
 document.addEventListener('touchstart',e=>{
-  depart=null;
+  if(g || enAnimation) return;
   if(e.touches.length!==1 || document.querySelector('dialog[open]')) return;
   if(e.target.closest('input,textarea,select,[contenteditable]')) return;  // ne pas gêner la saisie ni la sélection de texte
-  const t=e.touches[0]; depart={x:t.clientX,y:t.clientY,t:Date.now()};
+  const t=e.touches[0], page=pageCourante();
+  g={x:t.clientX,y:t.clientY,t:Date.now(),page,el:vue(page),etat:'?',voisine:null,d:0};
 },{passive:true});
-document.addEventListener('touchend',e=>{
-  if(!depart) return;
-  const t=e.changedTouches[0], dx=t.clientX-depart.x, dy=t.clientY-depart.y, dt=Date.now()-depart.t; depart=null;
-  if(dt>800 || Math.abs(dx)<70 || Math.abs(dx)<1.5*Math.abs(dy)) return;  // geste trop lent, trop court ou trop vertical (défilement)
-  const i=PAGES.indexOf(pageCourante()), j=dx<0?i+1:i-1;
-  if(j<0 || j>=PAGES.length) return;  // pas de boucle : Équipe est la première page, Réglages la dernière
-  sensGlisse=dx<0?1:-1; allerPage(PAGES[j]);
+document.addEventListener('touchmove',e=>{
+  if(!g) return;
+  if(e.touches.length!==1){ if(g.etat==='glisse') terminer(false); else g=null; return; }
+  const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y;
+  if(g.etat==='?'){
+    if(Math.abs(dx)<10 && Math.abs(dy)<10) return;
+    if(Math.abs(dy)>=Math.abs(dx)){ g=null; return; }  // geste vertical : c'est un défilement, on laisse faire
+    g.etat='glisse'; g.x+=Math.sign(dx)*10;  // pas de saut au démarrage
+  }
+  g.d=t.clientX-g.x; decaler(g.d);
 },{passive:true});
-document.addEventListener('touchcancel',()=>{ depart=null; },{passive:true});
+document.addEventListener('touchend',()=>{
+  if(!g) return;
+  if(g.etat!=='glisse'){ g=null; return; }
+  const W=largeur(), d=g.d, rapide=Date.now()-g.t<300 && Math.abs(d)>40;
+  terminer(!!g.voisine && (Math.abs(d)>W*0.25 || rapide));
+},{passive:true});
+document.addEventListener('touchcancel',()=>{ if(g && g.etat==='glisse') terminer(false); else g=null; },{passive:true});
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
   const h=b.dataset.nav==='equipe'?'':'#'+b.dataset.nav;
   if(location.hash!==h) location.hash=h; else afficherPage();
 });
-window.addEventListener('hashchange',afficherPage);
+window.addEventListener('hashchange',()=>{ if(pageCourante()!==pageAffichee) afficherPage(); });  // le glissement a déjà affiché la page
 
 afficherPage();
 // Demande au navigateur de ne jamais effacer les données de l'app pour faire de la place.
