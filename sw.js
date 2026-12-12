@@ -5,7 +5,7 @@
 // Sur GitHub Pages, toutes les apps de chhala.github.io partagent la même origine, donc les mêmes caches :
 // ce service worker ne lit et ne supprime que les caches qui portent son préfixe.
 const PREFIXE = 'masques-etats-';
-const VERSION = '1.12';  // numérotation 1.NN : +0,01 à chaque publication
+const VERSION = '1.13';  // numérotation 1.NN : +0,01 à chaque publication
 const CACHE = PREFIXE + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',

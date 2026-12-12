@@ -65,6 +65,8 @@
   .man p{margin:0 0 5px}
   .man .seuil{font-family:var(--titre);font-weight:400;letter-spacing:.5px;font-size:.95rem;color:#fff;background:var(--nuit);padding:0 4px;white-space:nowrap}
   .man-source{margin-top:14px}
+  .man-titre{display:inline-block;margin:20px 0 10px;font-family:var(--titre);font-size:1.6rem;letter-spacing:1px;color:#fff;background:var(--nuit);
+    padding:2px 22px 2px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);text-shadow:2px 2px 0 var(--encre)}
   .man .res{margin:3px 0;padding-left:44px;position:relative}
   .man .res b.n{position:absolute;left:0;top:0;min-width:38px;text-align:center;font-family:var(--titre);font-weight:400;font-size:.92rem;letter-spacing:.5px;
     color:#fff;background:var(--nuit);padding:0 4px;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
@@ -308,7 +310,9 @@
 
 <section class="page" data-page="regles" hidden aria-label="Règles"><div class="dlg">
   <div class="man-grille" id="manGrille"></div>
-  <p class="src man-source">Texte des manœuvres : fiche « Masques – Manœuvres de base », aide de jeu de <i>Masques : Nouvelle Génération</i> (VF de <i>Masks: A New Generation</i>, Magpie Games), diffusée en libre accès. Le jet, le malus d'état (« −2 si… ») et les noms des héros qui le subissent sont ajoutés par l'app.</p>
+  <div class="man-titre">Influence</div>
+  <div class="man-grille" id="inflGrille"></div>
+  <p class="src man-source">Texte des manœuvres et des règles d'Influence : fiche « Masques – Manœuvres de base », aide de jeu de <i>Masques : Nouvelle Génération</i> (VF de <i>Masks: A New Generation</i>, Magpie Games), diffusée en libre accès. Le jet, le malus d'état (« −2 si… ») et les noms des héros qui le subissent sont ajoutés par l'app.</p>
 </div></section>
 
 <dialog id="dScene"><div class="dlg">
@@ -774,16 +778,36 @@ const MANOEUVRES=[
     ["Tu t’en prends à quelqu’un verbalement ; pousse un membre du groupe à une action téméraire ou abuse de ton influence pour infliger un état émotionnel","Tu cèdes du terrain : ton ou tes adversaires gagnent une opportunité","Tu domptes la douleur : coche deux états émotionnels"],
     "Sur un jet raté, tu encaisses le coup. Décris comment, et coche un potentiel comme d’habitude."]},
 ];
-// Met en valeur les seuils (10+, 7-9, 7+) dans le texte
-function seuils(t){ return esc(t).replace(/(10\+|7-9|7\+)/g,'<b class="seuil">$1</b>'); }
+// Règles d'Influence : même fiche, partie « Manœuvres périphériques », section Influence (texte exact), en 3 cases
+const INFLUENCE=[
+  {nom:'Avoir de l’Influence', jet:null, etat:null, blocs:[
+    "À tout moment tu peux donner de l’influence sur toi à un personnage qui n’a pas d’influence sur toi. Tous les adultes ont de l’influence sur toi la première fois que tu les rencontres.",
+    "Quand tu as de l’influence sur quelqu’un, prends +1 à toutes les manœuvres qui le prennent pour cible, y compris rejeter son influence.",
+    "Si tu as de l’influence sur un autre PJ et que tu devrais gagner de nouveau de l’influence, tu augmentes immédiatement une étiquette de ton choix au détriment d’une autre.",
+    "Si tu as de l’influence sur un PNJ et que tu devrais gagner de nouveau de l’influence sur lui, prends +1 à suivre contre lui."]},
+  {nom:'Rejeter l’influence', jet:'+0', etat:'demoralise', blocs:[
+    "Quand quelqu’un qui a de l’influence sur toi te dit qui tu es et comment le monde fonctionne, accepte ce qu’il dit ou rejette son influence. Si tu acceptes ce qu’il dit, le MJ modifie tes étiquettes ; si tu veux laisser tes étiquettes comme elles sont, tu dois rejeter son influence.",
+    "Quand tu rejettes l’influence de quelqu’un, lance +0. Sur un 7+, tu t’y tiens et ses paroles ne t’affectent pas. Sur un 7-9, choisis une option ; sur un 10+, choisis-en deux.",
+    ["Tu récupères d’un état émotionnel ou tu coches un potentiel si tu agis immédiatement pour lui prouver le contraire","Tu augmentes une étiquette de ton choix au détriment d’une autre","Tu annules son influence sur toi et obtiens un +1 à ta prochaine action qui le prend pour cible"],
+    "Sur un 6-, ses paroles te blessent ; coche un état émotionnel, et le MJ modifie tes étiquettes."]},
+  {nom:'Abuser de son influence', jet:null, etat:null, blocs:[
+    "Quand tu abuses de ton influence sur quelqu’un, renonce à l’influence que tu as sur lui pour pouvoir choisir une option :",
+    ["Donne-lui -2 à une manœuvre qu’il vient d’effectuer","Inflige-lui un état émotionnel","Prends un +1 supplémentaire à une manœuvre qui le prend pour cible (après le jet)"]]},
+];
+// Met en valeur les seuils (10+, 7-9, 7+, 6-) dans le texte
+function seuils(t){ return esc(t).replace(/(10\+|7-9|7\+|6-)/g,'<b class="seuil">$1</b>'); }
+function carteMan(m){
+  const E=m.etat&&ETATS.find(e=>e.id===m.etat);
+  const subis=E?S.pjs.filter(p=>st(p.id,E.id)):[];
+  const tags=(m.jet?`<span class="jet">${esc(m.jet)}</span>`:'')+(E?`<span class="mal">−2 si ${esc(E.nom)}</span>`:'')+(subis.length?`<span class="qui">${subis.map(p=>`<i style="--c:${esc(p.couleur||'#5a6b8c')}">${esc(nomCourt(p))}</i>`).join('')}</span>`:'');
+  return `<article class="man"><h4>${esc(m.nom)}</h4>
+    ${tags?`<div class="tags">${tags}</div>`:''}
+    ${m.blocs.map(b=>Array.isArray(b)?`<ul>${b.map(x=>`<li>${seuils(x)}</li>`).join('')}</ul>`:`<p>${seuils(b)}</p>`).join('')}
+  </article>`;
+}
 function renderRegles(){
-  $('#manGrille').innerHTML=MANOEUVRES.map(m=>{
-    const E=m.etat&&ETATS.find(e=>e.id===m.etat);
-    const subis=E?S.pjs.filter(p=>st(p.id,E.id)):[];
-    return `<article class="man"><h4>${esc(m.nom)}</h4>
-      <div class="tags"><span class="jet">${esc(m.jet)}</span>${E?`<span class="mal">−2 si ${esc(E.nom)}</span>`:''}${subis.length?`<span class="qui">${subis.map(p=>`<i style="--c:${esc(p.couleur||'#5a6b8c')}">${esc(nomCourt(p))}</i>`).join('')}</span>`:''}</div>
-      ${m.blocs.map(b=>Array.isArray(b)?`<ul>${b.map(x=>`<li>${seuils(x)}</li>`).join('')}</ul>`:`<p>${seuils(b)}</p>`).join('')}
-    </article>`;}).join('');
+  $('#manGrille').innerHTML=MANOEUVRES.map(carteMan).join('');
+  $('#inflGrille').innerHTML=INFLUENCE.map(carteMan).join('');
 }
 
 // ---------- Navigation : chaque bouton du bandeau ouvre sa page (adresse #regles, #influence, #reglages ; le retour Android revient à la page précédente)
