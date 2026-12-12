@@ -789,13 +789,13 @@ const INFLUENCE=[
     "Quand quelqu’un qui a de l’influence sur toi te dit qui tu es et comment le monde fonctionne, accepte ce qu’il dit ou rejette son influence. Si tu acceptes ce qu’il dit, le MJ modifie tes étiquettes ; si tu veux laisser tes étiquettes comme elles sont, tu dois rejeter son influence.",
     "Quand tu rejettes l’influence de quelqu’un, lance +0. Sur un 7+, tu t’y tiens et ses paroles ne t’affectent pas. Sur un 7-9, choisis une option ; sur un 10+, choisis-en deux.",
     ["Tu récupères d’un état émotionnel ou tu coches un potentiel si tu agis immédiatement pour lui prouver le contraire","Tu augmentes une étiquette de ton choix au détriment d’une autre","Tu annules son influence sur toi et obtiens un +1 à ta prochaine action qui le prend pour cible"],
-    "Sur un 6-, ses paroles te blessent ; coche un état émotionnel, et le MJ modifie tes étiquettes."]},
+    "Sur un jet raté, ses paroles te blessent ; coche un état émotionnel, et le MJ modifie tes étiquettes."]},
   {nom:'Abuser de son influence', jet:null, etat:null, blocs:[
     "Quand tu abuses de ton influence sur quelqu’un, renonce à l’influence que tu as sur lui pour pouvoir choisir une option :",
     ["Donne-lui -2 à une manœuvre qu’il vient d’effectuer","Inflige-lui un état émotionnel","Prends un +1 supplémentaire à une manœuvre qui le prend pour cible (après le jet)"]]},
 ];
-// Met en valeur les seuils (10+, 7-9, 7+, 6-) dans le texte
-function seuils(t){ return esc(t).replace(/(10\+|7-9|7\+|6-)/g,'<b class="seuil">$1</b>'); }
+// Met en valeur les seuils (10+, 7-9, 7+) dans le texte
+function seuils(t){ return esc(t).replace(/(10\+|7-9|7\+)/g,'<b class="seuil">$1</b>'); }
 function carteMan(m){
   const E=m.etat&&ETATS.find(e=>e.id===m.etat);
   const subis=E?S.pjs.filter(p=>st(p.id,E.id)):[];
